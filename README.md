@@ -3,7 +3,7 @@
 # 🚀 Production RAG Agent
 
 > **Fork Notice:** This is a fork of [rounakkumarsah/Production-RAG-Agent](https://github.com/rounakkumarsah/Production-RAG-Agent) by Rounak Kumar Sah.
-> Original work © 2026 Rounak Kumar Sah (MIT). Modifications © 2026 SHRESTH. See `LICENSE` for details.
+> Original work © 2026 Rounak Kumar Sah (MIT). Modifications © 2026 Shresth786. See `LICENSE` for details.
 
 ### Enterprise-Grade Retrieval-Augmented Generation (RAG) Platform
 
@@ -424,7 +424,7 @@ If you'd like to improve the project:
 
 This project is licensed under the MIT License — see `LICENSE`.
 
-Original work © 2026 Rounak Kumar Sah. Fork modifications © 2026 SHRESTH.
+Original work © 2026 Rounak Kumar Sah. Fork modifications © 2026 Shresth786.
 
 ---
 
@@ -449,7 +449,7 @@ Original repository: https://github.com/rounakkumarsah/Production-RAG-Agent
 - Google Gemini
 - n8n Automation
 
-## Fork Maintainer - SHRESTH
+## Fork Maintainer - Shresth786
 
 Modifications and maintenance of this fork.
 
