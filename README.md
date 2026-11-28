@@ -13,7 +13,7 @@
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
 ![Postgres](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
 ![Qdrant](https://img.shields.io/badge/Qdrant-v1.12-red?logo=data&logoColor=white)
-![Gemini](https://img.shields.io/badge/Gemini-2.5_Flash-orange?logo=google&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-3.8_Flash-orange?logo=google&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![CI](https://github.com/shresth0786-hub/My-Rag-Agent/actions/workflows/ci.yml/badge.svg)
@@ -33,7 +33,7 @@
 | 📂 **Multi-format ingestion** | PDF (PyMuPDF) • DOCX • PPTX • XLSX • CSV • TXT • MD + OCR (PaddleOCR / Tesseract) |
 | 🧠 **Adaptive chunking** | 500–2000 chars, 200 overlap, deterministic IDs, resume-safe |
 | 🔍 **Grounded retrieval** | Qdrant cosine search, Top-K=5, min-score 0.63, max-gap 0.05 |
-| 💬 **Streaming chat** | LangGraph + Gemini 2.5 Flash, markdown, code blocks, citations |
+| 💬 **Streaming chat** | LangGraph + Gemini 3.8 Flash, markdown, code blocks, citations |
 | 🛡️ **Resilient embeddings** | `gemini-embedding-001` 3072-dim, retries ×5, backoff 1s→16s + jitter |
 | 📊 **Observability** | `/health` for API + Gemini + Postgres + Qdrant, doc/chunk counts |
 | 🐳 **One-command deploy** | `docker compose up` → postgres + qdrant + backend |
@@ -48,7 +48,7 @@
 flowchart LR
     U[👤 User] --> F[Next.js 15 Frontend<br/>/dashboard /upload /documents /chat]
     F -->|/api/:path* proxy| B[FastAPI Backend :8000<br/>LangGraph RAG]
-    B --> G[✨ Gemini 2.5 Flash<br/>Chat + Embeddings 3072d]
+    B --> G[✨ Gemini 3.8 Flash<br/>Chat + Embeddings 3072d]
     B --> P[(PostgreSQL 16<br/>docs, chunks, conversations)]
     B --> Q[(Qdrant v1.12<br/>documents collection<br/>cosine vectors)]
     B --> H{Health Service}
@@ -78,7 +78,7 @@ sequenceDiagram
     participant F as Next.js Chat
     participant B as FastAPI /query SSE
     participant Q as Qdrant
-    participant G as Gemini 2.5 Flash
+    participant G as Gemini 3.8 Flash
     U->>F: What is in my PDF?
     F->>B: POST /query + history (last 3 turns)
     B->>Q: embed query → top 5, score ≥0.63
