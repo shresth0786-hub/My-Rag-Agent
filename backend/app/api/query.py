@@ -43,9 +43,11 @@ import json
 import uuid
 from typing import AsyncGenerator
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
+from app.api.deps import get_current_user, owner_scope
+from app.config import get_settings
 from app.schemas.query import QueryRequest, SSEThinking
 from app.services.conversation_service import get_or_create_conversation, load_history
 from app.services.rag_graph import stream_rag
@@ -153,6 +155,7 @@ async def _generate_sse(
 async def query_endpoint(
     body: QueryRequest,
     request: Request,
+    user=Depends(get_current_user),
 ) -> StreamingResponse:
     logger.info(
         "POST /query | conv=%s top_k=%d query=%r",
@@ -161,18 +164,84 @@ async def query_endpoint(
         body.query[:80],
     )
 
+    # ── Hot-query cache: serve identical queries instantly ──────────────────
+    import time as _time
+
+    from app.services.app_metrics import app_metrics as _metrics
+    from app.services.cache_service import cache_get, cache_key, cache_set
+
+    _t0 = _time.perf_counter()
+    settings = get_settings()
+    _owner = owner_scope(user)
+    _ckey = cache_key(body.query, body.top_k, None, _owner)
+    _cached = await cache_get(_ckey)
+
+    async def _cached_sse():
+        yield _sse({"type": "thinking"})
+        yield _sse({"type": "sources", "sources": _cached["sources"], "retrieved_count": len(_cached["sources"])})
+        # replay answer in one chunk (still SSE-compatible)
+        yield _sse({"type": "chunk", "content": _cached["answer"]})
+        yield _sse({"type": "done", "conversation_id": _cached.get("conversation_id", ""), "total_chars": len(_cached["answer"])})
+        yield _sse("[DONE]")
+
+    if _cached and _cached.get("answer") is not None:
+        _metrics.record_query((_time.perf_counter() - _t0) * 1000, True)
+        return StreamingResponse(
+            _cached_sse(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+                "Access-Control-Allow-Origin": "*",
+                "X-Cache": "HIT",
+            },
+        )
+
+    # cache miss: wrap generator to record metrics + populate cache
+    _inner = _generate_sse(
+        request=request,
+        query=body.query,
+        conversation_id=body.conversation_id,
+        top_k=body.top_k,
+    )
+
+    async def _miss_sse():
+        chunks: list[str] = []
+        sources: list[dict] = []
+        conv_id = ""
+        async for evt in _inner:
+            yield evt
+            try:
+                import json as _json
+
+                if evt.startswith("data:"):
+                    payload = _json.loads(evt[len("data:"):].strip())
+                    if isinstance(payload, dict):
+                        if payload.get("type") == "chunk":
+                            chunks.append(payload.get("content", ""))
+                        elif payload.get("type") == "sources":
+                            sources = payload.get("sources", [])
+                        elif payload.get("type") == "done":
+                            conv_id = payload.get("conversation_id", "")
+            except Exception:
+                pass
+        answer = "".join(chunks)
+        _metrics.record_query((_time.perf_counter() - _t0) * 1000, False)
+        if answer:
+            try:
+                await cache_set(_ckey, {"answer": answer, "sources": sources, "conversation_id": conv_id})
+            except Exception:
+                pass
+
     return StreamingResponse(
-        _generate_sse(
-            request=request,
-            query=body.query,
-            conversation_id=body.conversation_id,
-            top_k=body.top_k,
-        ),
+        _miss_sse(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",       # disable nginx proxy buffering
             "Access-Control-Allow-Origin": "*",
+            "X-Cache": "MISS",
         },
     )

@@ -1,4 +1,5 @@
-import { getApiBase, ApiError } from "@/lib/api/client";
+import { getApiBase, getAuthToken, ApiError } from "@/lib/api/client";
+import { pollJob } from "@/lib/api/jobs";
 import { normalizeDocument } from "@/lib/api/normalize";
 import type { Document } from "@/lib/types";
 
@@ -24,8 +25,11 @@ export async function uploadDocuments(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const apiBase = getApiBase();
-    xhr.open("POST", `${apiBase}/upload`);
+    // Default to background queue; pass background=false for legacy sync ingest.
+    xhr.open("POST", `${apiBase}/upload?background=true`);
     xhr.responseType = "json";
+    const token = getAuthToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     
     // Set timeout to 15 minutes
     xhr.timeout = 900000;
@@ -46,6 +50,40 @@ export async function uploadDocuments(
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         const raw = xhr.response;
+        // Async mode: response documents carry the job id in pending status.
+        // Poll the job to completion, then return the real documents.
+        const obj = (raw ?? {}) as Record<string, unknown>;
+        const firstList = (
+          (obj.documents as unknown[]) ??
+          (obj.results as unknown[]) ??
+          (obj.items as unknown[]) ?? []
+        ) as Record<string, unknown>[];
+        const queued = firstList.find(
+          (d) =>
+            String((d as Record<string, unknown>).status ?? "").toLowerCase() === "pending" &&
+            typeof (d as Record<string, unknown>).message === "string" &&
+            String((d as Record<string, unknown>).message).includes("/jobs/")
+        ) as unknown as { document_id?: string; message?: string } | undefined;
+        const jobId: string | null =
+          (queued?.document_id as string | undefined) ??
+          (obj.job_id as string | undefined) ??
+          (obj.jobId as string | undefined) ??
+          null;
+        if (jobId) {
+          pollJob(jobId)
+            .then((job) => {
+              if (job.status === "failed") {
+                reject(new ApiError(500, job.error_message || "Background job failed"));
+                return;
+              }
+              const docs = ((job.results?.documents as unknown[]) ?? []).map((item) =>
+                normalizeDocument(item as Record<string, unknown>)
+              );
+              resolve(docs);
+            })
+            .catch(reject);
+          return;
+        }
         if (Array.isArray(raw)) {
           resolve(
             raw.map((item) =>
@@ -54,7 +92,6 @@ export async function uploadDocuments(
           );
           return;
         }
-        const obj = (raw ?? {}) as Record<string, unknown>;
         const list =
           (obj.documents as unknown[]) ??
           (obj.results as unknown[]) ??

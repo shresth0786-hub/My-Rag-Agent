@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-backend
+  namespace: rag-agent
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: rag-backend }
+  template:
+    metadata:
+      labels: { app: rag-backend }
+    spec:
+      containers:
+        - name: backend
+          image: rag-backend:latest
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: rag-backend-config }
+          env:
+            - name: GOOGLE_API_KEY
+              valueFrom: { secretKeyRef: { name: rag-secrets, key: GOOGLE_API_KEY } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: rag-secrets, key: POSTGRES_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: rag-secrets, key: JWT_SECRET } }
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: "1", memory: 2Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-backend
+  namespace: rag-agent
+spec:
+  selector: { app: rag-backend }
+  ports: [{ port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-frontend
+  namespace: rag-agent
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: rag-frontend }
+  template:
+    metadata:
+      labels: { app: rag-frontend }
+    spec:
+      containers:
+        - name: frontend
+          image: rag-frontend:latest
+          ports: [{ containerPort: 3000 }]
+          env:
+            - { name: BACKEND_URL, value: "http://rag-backend:8000" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-frontend
+  namespace: rag-agent
+spec:
+  selector: { app: rag-frontend }
+  ports: [{ port: 3000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rag-ingress
+  namespace: rag-agent
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: rag-backend, port: { number: 8000 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: rag-frontend, port: { number: 3000 } } }

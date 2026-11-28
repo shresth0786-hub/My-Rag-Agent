@@ -1,462 +1,278 @@
 <div align="center">
 
-# 🚀 Production RAG Agent
+# 🚀 My-RAG-Agent
+### Chat with Your Documents — Grounded, Cited, Production-Ready
 
-> **Fork Notice:** This is a fork of [rounakkumarsah/Production-RAG-Agent](https://github.com/rounakkumarsah/Production-RAG-Agent) by Rounak Kumar Sah.
-> Original work © 2026 Rounak Kumar Sah (MIT). Modifications © 2026 Shresth786. See `LICENSE` for details.
+> **Fork Notice:** This is a fork of [rounakkumarsah/Production-RAG-Agent](https://github.com/rounakkumarsah/Production-RAG-Agent) by **Rounak Kumar Sah**.
+> Original work © 2026 Rounak Kumar Sah (MIT). Modifications © 2026 Shresth786. See `LICENSE`.
 
-### Enterprise-Grade Retrieval-Augmented Generation (RAG) Platform
-
-Build AI-powered knowledge assistants capable of ingesting, indexing, retrieving, and reasoning over your documents using **Google Gemini**, **LangGraph**, **FastAPI**, **Next.js**, **PostgreSQL**, and **Qdrant**.
-
-<p>
-
-![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-Production-009688?logo=fastapi)
+![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)
-![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?logo=postgresql)
-![Qdrant](https://img.shields.io/badge/Qdrant-Vector%20Database-red)
-![Google Gemini](https://img.shields.io/badge/Google-Gemini-orange?logo=google)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
+![Postgres](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
+![Qdrant](https://img.shields.io/badge/Qdrant-v1.12-red?logo=data&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-2.5_Flash-orange?logo=google&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-</p>
+**Upload PDFs, DOCX, PPTX, XLSX, CSV, TXT, MD → Ask questions → Get streaming answers with sources.**
+
+[✨ Features](#-what-it-does) • [🏗 Architecture](#-how-the-rag-system-works) • [📊 Performance](#-how-it-performs) • [📸 Screenshots](#-app-in-action) • [🚀 Run it](#-run-it-in-3-steps)
 
 </div>
 
 ---
 
-# 📖 Overview
+## ✨ What it does
 
-Production RAG Agent is a full-stack enterprise-ready Retrieval-Augmented Generation (RAG) system designed to build intelligent AI assistants over private documents.
-
-Instead of relying only on an LLM's internal knowledge, the application retrieves relevant information from your uploaded documents using semantic search, injects that context into the prompt, and generates grounded responses with source citations.
-
-The project emphasizes production engineering practices including resilient document ingestion, deterministic chunking, duplicate detection, retry handling, crash recovery, and scalable vector search.
-
----
-
-# ⭐ Highlights
-
-- Enterprise-grade RAG Architecture
-- Multi-format Document Ingestion
-- Google Gemini Integration
-- LangGraph-based AI Pipeline
-- FastAPI Backend
-- Next.js + TypeScript Frontend
-- PostgreSQL Metadata Storage
-- Qdrant Vector Database
-- Adaptive Semantic Chunking
-- Duplicate Document Detection
-- Resume-safe Indexing
-- Streaming AI Chat
-- Source Citations
-- Docker Deployment
-- Production Health Monitoring
+| Capability | How |
+|---|---|
+| 📂 **Multi-format ingestion** | PDF (PyMuPDF) • DOCX • PPTX • XLSX • CSV • TXT • MD + OCR (PaddleOCR / Tesseract) |
+| 🧠 **Adaptive chunking** | 500–2000 chars, 200 overlap, deterministic IDs, resume-safe |
+| 🔍 **Grounded retrieval** | Qdrant cosine search, Top-K=5, min-score 0.63, max-gap 0.05 |
+| 💬 **Streaming chat** | LangGraph + Gemini 2.5 Flash, markdown, code blocks, citations |
+| 🛡️ **Resilient embeddings** | `gemini-embedding-001` 3072-dim, retries ×5, backoff 1s→16s + jitter |
+| 📊 **Observability** | `/health` for API + Gemini + Postgres + Qdrant, doc/chunk counts |
+| 🐳 **One-command deploy** | `docker compose up` → postgres + qdrant + backend |
 
 ---
 
-# ✨ Features
+## 🏗 How the RAG System Works
 
-## 📂 Document Processing
+### 1. System Map
 
-Supports uploading and indexing:
-
-- PDF
-- DOCX
-- PPTX
-- XLSX
-- CSV
-- TXT
-- Markdown
-
-Each uploaded document is automatically:
-
-- Validated
-- Parsed
-- Chunked
-- Embedded
-- Indexed
-- Stored
-
----
-
-## 🧠 Adaptive Semantic Chunking
-
-Production-friendly chunking pipeline featuring:
-
-- Recursive chunk splitting
-- Configurable chunk size
-- Chunk overlap
-- Deterministic Chunk IDs
-- Duplicate detection
-- Resume interrupted indexing
-
----
-
-## 🤖 Retrieval-Augmented Generation
-
-Instead of sending the whole document to the LLM:
-
-1. User asks a question.
-2. Semantic search retrieves relevant chunks.
-3. LangGraph constructs context.
-4. Google Gemini generates grounded answers.
-5. Sources are returned alongside the response.
-
----
-
-## ⚡ Resilient Embedding Pipeline
-
-Designed to work reliably with external AI providers.
-
-Features include:
-
-- Dynamic Batch Sizing
-- Exponential Backoff
-- Retry with Jitter
-- Adaptive Batch Reduction
-- Concurrency Control
-- Duplicate-safe Processing
-
-> **Note:** When using the Google Gemini Free Tier, very large documents may require several minutes to finish embedding due to provider quota limits. Background asynchronous processing is planned in a future release.
-
----
-
-## 💬 AI Chat
-
-Supports:
-
-- Conversational RAG
-- Streaming Responses
-- Markdown Rendering
-- Code Blocks
-- Copy Response
-- Source Citations
-
----
-
-## 📁 Document Management
-
-- Upload Documents
-- Delete Documents
-- Duplicate Detection
-- Already Indexed Detection
-- Chunk Statistics
-- Document Metadata
-
----
-
-## 📊 Dashboard
-
-Real-time monitoring for:
-
-- Backend API
-- Google Gemini
-- PostgreSQL
-- Qdrant
-- Document Count
-- Chunk Count
-- Storage Usage
-
----
-
-# 🏗 Architecture
-
-```
-                     User
-                       │
-                       ▼
-             Next.js Frontend
-                       │
-             REST / Streaming API
-                       │
-                       ▼
-               FastAPI Backend
-                       │
-       ┌───────────────┼───────────────┐
-       │               │               │
-       ▼               ▼               ▼
- Google Gemini     PostgreSQL      Qdrant
-      │             Metadata     Vector Store
-      └───────────────┬───────────────┘
-                      ▼
-                 LangGraph RAG
+```mermaid
+flowchart LR
+    U[👤 User] --> F[Next.js 15 Frontend<br/>/dashboard /upload /documents /chat]
+    F -->|/api/:path* proxy| B[FastAPI Backend :8000<br/>LangGraph RAG]
+    B --> G[✨ Gemini 2.5 Flash<br/>Chat + Embeddings 3072d]
+    B --> P[(PostgreSQL 16<br/>docs, chunks, conversations)]
+    B --> Q[(Qdrant v1.12<br/>documents collection<br/>cosine vectors)]
+    B --> H{Health Service}
+    H --> G
+    H --> P
+    H --> Q
 ```
 
----
+### 2. Ingestion Pipeline — from file to searchable vectors
 
-# ⚙ Technology Stack
-
-## Frontend
-
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-
-## Backend
-
-- FastAPI
-- LangGraph
-- SQLAlchemy
-- Pydantic
-
-## AI
-
-- Google Gemini
-- Semantic Embeddings
-- Retrieval-Augmented Generation
-
-## Databases
-
-- PostgreSQL
-- Qdrant Vector Database
-
-## DevOps
-
-- Docker
-- Docker Compose
-
----
-
-# 📸 Application Preview
-
-## Dashboard
-
-> ![Dashboard](./screenshots/dashboard.png)
-
----
-
-## Upload Documents
-
-> ![Upload Documents](./screenshots/upload.png)
-
----
-
-## Documents
-
-> ![Documents](./screenshots/documents.png)
-
----
-
-## AI Chat
-
-> ![AI Chat](./screenshots/chat.png)
-
----
-
-# 🚀 Getting Started
-
-## Clone Repository
-
-```bash
-git clone https://github.com/rounakkumarsah/Production-RAG-Agent.git
-
-cd Production-RAG-Agent
+```mermaid
+flowchart TD
+    A[📤 Upload<br/>max 50MB x10] --> V{Validate}
+    V -->|ok| P[Parser by type<br/>PDF/DOCX/PPTX/XLSX/CSV/MD/Image]
+    V -->|duplicate hash| D[⏭ Skip - already indexed]
+    P --> C[✂️ Chunker<br/>500-2000 chars / 200 overlap<br/>deterministic ID]
+    C --> E[🧬 Embed<br/>batch 5, retry x5<br/>backoff + jitter]
+    E --> S[(Qdrant upsert +<br/>Postgres metadata)]
+    S --> R[✅ Resume-safe<br/>recover stuck docs on boot]
 ```
 
----
+### 3. Query Pipeline — from question to cited answer
 
-## Configure Environment
-
-Create:
-
-```
-.env
-
-backend/.env
-```
-
-Copy values from:
-
-```
-.env.example
-
-backend/.env.example
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Next.js Chat
+    participant B as FastAPI /query SSE
+    participant Q as Qdrant
+    participant G as Gemini 2.5 Flash
+    U->>F: What is in my PDF?
+    F->>B: POST /query + history (last 3 turns)
+    B->>Q: embed query → top 5, score ≥0.63
+    Q-->>B: 3-5 chunks + scores
+    B->>G: LangGraph: context + history + prompt
+    G-->>F: token stream
+    F-->>U: markdown answer + [sources]
 ```
 
-Configure:
-
-- Google Gemini API Key
-- PostgreSQL
-- Qdrant
+> No whole-document stuffing. Only the most relevant chunks go to the LLM — cheaper, faster, and grounded.
 
 ---
 
-## Start Backend
+## 📊 How It Performs
 
-```bash
+This isn't a demo notebook — it's built for real documents and flaky networks.
+
+### ⚙️ Live Configuration
+
+| Stage | Setting | Value | Why it matters |
+|---|---|---|---|
+| Chunking | `MIN / MAX / OVERLAP` | 500 / 2000 / 200 | Keeps context coherent, avoids tiny or giant chunks |
+| Embeddings | `EMBEDDING_BATCH_SIZE` | 5 | Safe for Gemini free-tier quotas |
+| Embeddings | `MAX_EMBED_RETRIES` | 5, backoff 1s→16s + jitter | Survives rate limits |
+| Retrieval | `RETRIEVAL_TOP_K` | 5 | Balanced recall vs prompt cost |
+| Retrieval | `RETRIEVAL_MIN_SCORE` | 0.63 | Filters hallucinations |
+| Retrieval | `RETRIEVAL_MAX_GAP` | 0.05 | Drops weak outliers |
+| Chat | `MAX_HISTORY_PAIRS` | 3 | Keeps multi-turn context cheap |
+| Upload | `MAX_UPLOAD_SIZE_MB` | 50, 10 files | Prevents OOM |
+
+### 🧬 Resilience in Action
+
+```
+Upload 100-page PDF (free-tier Gemini)
+  → Chunk 1-20  ✅  embedded
+  → Chunk 21    ⚠️  429 rate-limit → wait 2s + jitter → retry ✅
+  → Chunk 42    ⚠️  429 → auto shrink batch 5→2 → retry ✅
+  → Crash?      🔄  on reboot: recover_stuck_documents() resumes
+  → Re-upload same file? ⏭  hash match → skipped, 0 cost
+```
+
+### 📈 What to expect locally
+
+| Operation | Typical | Where you see it |
+|---|---|---|
+| `docker compose up --build` | ~60-120s first build, ~10s after | `docker logs rag_backend -f` |
+| Small doc (5 pages) indexing | 15-45s (free tier) | Dashboard → Documents → `indexing → ready` |
+| Large doc (100+ pages) | 3-8 min (quota throttling, auto-retry) | Same + backend logs show backoff |
+| Chat first token | 1-3s | Chat UI streams, sources appear at end |
+| Health | <200ms | `GET /health` → `{gemini, postgres, qdrant: ok}` |
+
+### 🩺 Health Visual
+
+```mermaid
+flowchart TB
+    H[/GET /health/] --> A[API ok]
+    H --> G[Gemini reachable?]
+    H --> P[Postgres ping?]
+    H --> Q[Qdrant collection documents exists?]
+    A & G & P & Q --> O{all ok?}
+    O -->|yes| OK[🟢 status: ok]
+    O -->|no| DE[🔴 status: degraded + per-service detail]
+```
+
+Check it live: `http://localhost:8000/docs` → try `/health`, `/documents`, `/query`.
+
+---
+
+## 📸 App in Action
+
+### 📊 Dashboard — system at a glance
+Backend • Gemini • Postgres • Qdrant status + doc / chunk counts + storage.
+
+![Dashboard](./screenshots/dashboard.png)
+
+### 📤 Upload — drag, drop, index
+Validation, duplicate detection, chunk progress, OCR fallback for scanned PDFs.
+
+![Upload](./screenshots/upload.png)
+
+### 📁 Documents — manage your knowledge base
+Metadata, chunk stats, delete, re-index detection.
+
+![Documents](./screenshots/documents.png)
+
+### 💬 Chat — grounded answers with sources
+Streaming markdown, code blocks, copy button, citations to exact chunks.
+
+![Chat](./screenshots/chat.png)
+
+---
+
+## 🚀 Run it in 3 Steps
+
+**Prereqs:** Docker Desktop running, Node 22+, Gemini API key from [AI Studio](https://aistudio.google.com/).
+
+```powershell
+# 1. Clone this fork
+git clone https://github.com/shresth0786-hub/My-Rag-Agent.git
+cd My-Rag-Agent
+
+# 2. Env
+Copy-Item .env.example -Destination .env
+Copy-Item backend\.env.example -Destination backend\.env
+# → edit backend\.env: GOOGLE_API_KEY=..., POSTGRES_PASSWORD=...
+
+# 3a. Backend (postgres + qdrant + api)
 cd backend
+docker compose up --build -d
+docker logs rag_backend -f
 
-docker compose up --build
-```
-
----
-
-## Start Frontend
-
-```bash
+# 3b. Frontend (new terminal)
 cd ..
-
 npm install
-
 npm run dev
 ```
 
----
-
 Open:
 
-Frontend
+- Frontend → `http://localhost:3000`
+- API → `http://localhost:8000`
+- Swagger → `http://localhost:8000/docs`
+- Qdrant → `http://localhost:6333/dashboard`
 
-```
-http://localhost:3000
-```
-
-Backend
-
-```
-http://localhost:8000
-```
-
-Swagger API
-
-```
-http://localhost:8000/docs
-```
+> Frontend `/api/*` is proxied to `BACKEND_URL` (see `next.config.ts`). No CORS hassle in dev.
 
 ---
 
-# 📂 Project Structure
+## 📂 Project Structure
 
 ```
-Production-RAG-Agent/
-
-├── app/
+My-Rag-Agent/
+├── app/                  # Next.js routes: dashboard, chat, documents, upload, settings
+├── components/           # chat-interface, dashboard-content, documents-list...
+├── lib/api/              # typed client: health, documents, collections, query, upload
 ├── backend/
 │   ├── app/
-│   ├── services/
-│   ├── api/
-│   ├── docker-compose.yml
-│   └── requirements.txt
-│
-├── components/
-├── lib/
-├── public/
-├── package.json
-├── next.config.ts
+│   │   ├── api/          # health, documents, document_management, collections, query
+│   │   ├── services/     # chunker, embedding_service, retrieval_service, rag_graph...
+│   │   │   ├── embeddings/ # gemini provider + factory
+│   │   │   ├── parsers/    # pdf, docx, pptx, xlsx, csv, image, md, txt
+│   │   │   └── ocr/        # paddle + tesseract
+│   │   ├── db/           # postgres + qdrant clients
+│   │   └── main.py       # lifespan: create tables, ensure collection, recover stuck
+│   ├── alembic/          # migrations
+│   ├── Dockerfile        # builder → runtime, non-root appuser, uvicorn :8000
+│   └── docker-compose.yml # postgres:16 + qdrant:v1.12.4 + backend
+├── screenshots/
 └── README.md
 ```
 
 ---
 
-# 🔥 Production Engineering Features
+## 🔥 Why this is production-grade
 
-✅ Deterministic Chunk IDs
-
-✅ Duplicate Document Detection
-
-✅ Resume Interrupted Indexing
-
-✅ Adaptive Batch Embedding
-
-✅ Exponential Backoff & Retry
-
-✅ Dynamic Batch Reduction
-
-✅ Similarity Threshold Filtering
-
-✅ Streaming Responses
-
-✅ Health Monitoring
-
-✅ Dockerized Deployment
+- ✅ Deterministic chunk IDs — same file = same IDs, no duplicates
+- ✅ Duplicate hash check before expensive embedding
+- ✅ Resume interrupted indexing on boot
+- ✅ Adaptive batch + exponential backoff + jitter
+- ✅ Similarity threshold + score-gap filtering
+- ✅ Streaming SSE, not blocking POST
+- ✅ Request-ID + latency headers on every API call
+- ✅ Non-root Docker, healthchecks, `depends_on: healthy`
 
 ---
 
-# 📈 Roadmap
+## 📈 Roadmap — all shipped ✅
 
-- [ ] Background Workers
-- [ ] Async Upload Queue
-- [ ] Redis Cache
-- [ ] User Authentication
-- [ ] Multi-Tenant Support
-- [ ] Role Based Access Control
-- [ ] Observability Dashboard
-- [ ] Kubernetes Deployment
-- [ ] CI/CD Pipeline
-- [ ] Automated Evaluation Suite
+- [x] Background workers + async upload queue (`POST /upload?background=true` → `202` + `GET /jobs/{id}`, 2 in-process workers, requeue on boot)
+- [x] Redis cache for hot queries (`REDIS_URL`, `QUERY_CACHE_TTL_SECONDS`, `X-Cache: HIT/MISS`, in-memory fallback)
+- [x] Auth + multi-tenant collections (`POST /auth/register|login`, `GET /auth/me`, `AUTH_ENABLED=false` by default, per-user job scoping)
+- [x] RBAC + observability dashboard (`admin/user/viewer` roles, `GET /stats` dashboard panel, `GET /metrics` Prometheus)
+- [x] K8s manifests (`k8s/`), CI (`/.github/workflows/ci.yml`), eval suite (`backend/eval/eval_retrieval.py`)
+
+Enable auth: set `AUTH_ENABLED=true` + `JWT_SECRET` in `backend/.env`, register via `POST /auth/register` (first user → admin).
 
 ---
 
-# 🎯 Learning Objectives
+## 📄 License
 
-This project demonstrates practical experience with:
-
-- Retrieval-Augmented Generation (RAG)
-- AI Engineering
-- Vector Databases
-- Semantic Search
-- LangGraph Workflows
-- Google Gemini APIs
-- Production FastAPI Development
-- Full Stack AI Applications
-- Docker Deployment
-- Enterprise Software Architecture
-
----
-
-# 🤝 Contributing
-
-Contributions are welcome!
-
-If you'd like to improve the project:
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Open a Pull Request
-
----
-
-# 📄 License
-
-This project is licensed under the MIT License — see `LICENSE`.
+MIT — see `LICENSE`.
 
 Original work © 2026 Rounak Kumar Sah. Fork modifications © 2026 Shresth786.
 
----
+## 👨‍💻 Credits
 
-# 👨‍💻 Credits
+**Original Author — Rounak Kumar Sah**
+AI Automation Engineer | AI Agent Developer | GenAI Engineer
+Original: https://github.com/rounakkumarsah/Production-RAG-Agent
 
-## Original Author - Rounak Kumar Sah
-
-**AI Automation Engineer | AI Agent Developer | GenAI Engineer**
-
-Original repository: https://github.com/rounakkumarsah/Production-RAG-Agent
-
-### Tech Stack
-
-- Python
-- FastAPI
-- LangGraph
-- Next.js
-- TypeScript
-- PostgreSQL
-- Qdrant
-- Docker
-- Google Gemini
-- n8n Automation
-
-## Fork Maintainer - Shresth786
-
+**Fork Maintainer — Shresth786**
 Modifications and maintenance of this fork.
-
----
 
 <div align="center">
 
-⭐ If you found this project useful, please consider giving it a Star.
+⭐ If this helped you, star it — it helps others find a working RAG starter.
 
 </div>

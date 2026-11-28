@@ -79,6 +79,22 @@ async def _check_qdrant() -> ServiceStatus:
         return "not_connected"
 
 
+async def _check_redis(settings) -> ServiceStatus:
+    """Check Redis if configured; 'connected' by definition when disabled."""
+    if not settings.REDIS_URL:
+        return "connected"  # optional component, not configured = healthy
+    try:
+        import redis.asyncio as aioredis
+
+        client = aioredis.from_url(settings.REDIS_URL)
+        await asyncio.wait_for(client.ping(), timeout=5)
+        await client.aclose()
+        return "connected"
+    except Exception as exc:
+        logger.warning("Redis check failed: %s", exc)
+        return "not_connected"
+
+
 async def get_health() -> HealthResponse:
     """
     Run all connectivity checks concurrently and return an aggregated result.

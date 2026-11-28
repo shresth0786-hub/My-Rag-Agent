@@ -9,9 +9,11 @@ New endpoints added without touching Phase 2 code:
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
+from app.api.deps import get_current_user, require_role
 from app.db.models import DocumentStatus
+from app.db.roadmap_models import UserRole
 from app.schemas.document_management import (
     DocumentDeleteResponse,
     DocumentListResponse,
@@ -48,6 +50,7 @@ async def list_documents_endpoint(
         DocumentStatus | None,
         Query(description="Filter by document status."),
     ] = None,
+    user=Depends(get_current_user),
 ) -> DocumentListResponse:
     return await list_documents(page=page, limit=limit, status=status)
 
@@ -71,6 +74,7 @@ async def delete_document_endpoint(
         uuid.UUID,
         Path(description="UUID of the document to delete."),
     ],
+    user=Depends(require_role(UserRole.USER)),
 ) -> DocumentDeleteResponse:
     try:
         return await delete_document(document_id)

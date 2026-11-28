@@ -35,3 +35,9 @@ langgraph==0.2.60
 langchain-google-genai==2.0.7
 langchain-community==0.3.13
 python-multipart==0.0.20
+
+# ── Roadmap: queue / cache / auth / observability ───────────────────────────
+redis==5.0.3
+python-jose[cryptography]==3.3.0
+bcrypt==4.1.2
+prometheus-client==0.21.1

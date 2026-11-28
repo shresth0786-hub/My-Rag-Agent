@@ -12,6 +12,7 @@ networks:
 volumes:
   postgres_data:
   qdrant_data:
+  redis_data:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Services
@@ -50,6 +51,22 @@ services:
     networks:
       - rag_net
 
+  # ── Redis (query cache + future rate limits) ─────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: rag_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - rag_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # ── FastAPI backend ─────────────────────────────────────────────────────────
   backend:
     build:
@@ -64,6 +81,7 @@ services:
       # Override host names so the app talks to Docker service names
       POSTGRES_HOST: postgres
       QDRANT_HOST: qdrant
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     networks:
@@ -72,6 +90,8 @@ services:
       postgres:
         condition: service_healthy
       qdrant:
+        condition: service_started
+      redis:
         condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]

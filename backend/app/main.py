@@ -16,14 +16,18 @@ from typing import AsyncGenerator
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.auth import router as auth_router
 from app.api.collections import router as collections_router
 from app.api.document_management import router as document_management_router
 from app.api.documents import router as documents_router
 from app.api.health import router as health_router
+from app.api.jobs import router as jobs_router
+from app.api.observability import router as observability_router
 from app.api.query import router as query_router
 from app.config import get_settings
 from app.db import models  # noqa: F401 — registers Phase 2 tables with Base.metadata
 from app.db import conversation_models  # noqa: F401 — registers Phase 4 tables
+from app.db import roadmap_models  # noqa: F401 — registers jobs + users tables
 from app.db.postgres import dispose_engine, get_engine
 from app.db.postgres import Base
 from app.db.qdrant import close_qdrant_client
@@ -59,10 +63,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     from app.services.document_service import recover_stuck_documents
     await recover_stuck_documents()
 
+    # ── Roadmap: start background job workers + requeue incomplete jobs ─────
+    from app.services.job_queue import start_workers
+    await start_workers()
+
     yield
 
     # ── Shutdown ──────────────────────────────────────────────────────────────
     logger.info("Shutting down — releasing resources …")
+    from app.services.job_queue import stop_workers
+    await stop_workers()
     await dispose_engine()
     await close_qdrant_client()
     logger.info("Shutdown complete")
@@ -114,10 +124,13 @@ def create_app() -> FastAPI:
 
     # ── Routers ───────────────────────────────────────────────────────────────
     app.include_router(health_router)            # Phase 1
+    app.include_router(auth_router)              # Roadmap — JWT auth
     app.include_router(documents_router)         # Phase 2 — POST /upload
+    app.include_router(jobs_router)              # Roadmap — GET /jobs
     app.include_router(document_management_router)  # Phase 3 — GET/DELETE /documents
     app.include_router(collections_router)       # Phase 3 — /collections CRUD
     app.include_router(query_router)             # Phase 4 — POST /query SSE
+    app.include_router(observability_router)     # Roadmap — GET /stats + /metrics
 
     return app
 

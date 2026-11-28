@@ -5,8 +5,9 @@ POST /upload  — Accept 1–N PDF files, run the ingestion pipeline,
                 return per-file status.
 """
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
+from app.api.deps import get_current_user, owner_scope
 from app.config import get_settings
 from app.schemas.document import UploadResponse
 from app.services.document_service import process_uploads
@@ -38,8 +39,12 @@ async def upload_documents(
         ...,
         description="One or more files (max 50 MB each).",
     ),
+    background: bool | None = None,
+    user=Depends(get_current_user),
 ) -> UploadResponse:
     settings = get_settings()
+    if background is None:
+        background = settings.UPLOAD_BACKGROUND_DEFAULT
 
     # ── Guard: file count ─────────────────────────────────────────────────────
     if not files:
@@ -81,6 +86,42 @@ async def upload_documents(
 
     # ── Run the ingestion pipeline ─────────────────────────────────────────────
     logger.info("Starting ingestion pipeline for %d file(s)", len(file_payloads))
+    from app.services.app_metrics import app_metrics
+    from app.services.job_queue import create_job, staging_dir
+
+    app_metrics.record_upload(len(file_payloads), background)
+
+    if background:
+        # Async mode: stage bytes to disk, enqueue, return 202-style job payload
+        # inside the existing UploadResponse shape (documents carry job_id).
+        from app.db.roadmap_models import JobStatus
+
+        job = await create_job(len(file_payloads), owner_scope(user))
+        sdir = staging_dir(str(job.id))
+        sdir.mkdir(parents=True, exist_ok=True)
+        for fname, content in file_payloads:
+            safe = fname.replace("/", "_").replace("\\", "_")
+            (sdir / safe).write_bytes(content)
+        logger.info("Enqueued job=%s files=%d", job.id, len(file_payloads))
+        from app.db.models import DocumentStatus as _DS
+        from app.schemas.document import DocumentResult as _DR
+
+        return UploadResponse(
+            total=len(file_payloads),
+            succeeded=0,
+            failed=0,
+            documents=[
+                _DR(
+                    document_id=job.id,
+                    filename=fname,
+                    status=_DS.PENDING,
+                    message=f"Queued as background job {job.id}. Poll GET /jobs/{job.id}.",
+                    file_size_bytes=len(content),
+                )
+                for fname, content in file_payloads
+            ],
+        )
+
     response = await process_uploads(file_payloads)
 
     logger.info(

@@ -35,6 +35,11 @@ function parseErrorMessage(text: string, fallback: string): string {
   return text.length > 200 ? fallback : text;
 }
 
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("rag_auth_token");
+}
+
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit & { timeout?: number }
@@ -44,6 +49,7 @@ export async function apiFetch<T>(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   const apiBase = getApiBase();
+  const token = getAuthToken();
 
   try {
     const res = await fetch(`${apiBase}${path}`, {
@@ -51,6 +57,7 @@ export async function apiFetch<T>(
       signal: controller.signal,
       headers: {
         Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init?.headers,
       },
     });

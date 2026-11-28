@@ -1,4 +1,4 @@
-import { getApiBase, ApiError } from "@/lib/api/client";
+import { getApiBase, getAuthToken, ApiError } from "@/lib/api/client";
 import { normalizeSources } from "@/lib/api/normalize";
 import type { QuerySource } from "@/lib/types";
 
@@ -61,11 +61,13 @@ function parseSseChunk(
 
 export async function streamQuery(options: StreamQueryOptions): Promise<void> {
   const apiBase = getApiBase();
+  const token = getAuthToken();
   const res = await fetch(`${apiBase}/query`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "text/event-stream",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({
       query: options.query,

@@ -5,6 +5,7 @@ import { QuickActions } from "@/components/dashboard/quick-actions";
 import { RecentDocuments } from "@/components/dashboard/recent-documents";
 import { UploadCard } from "@/components/dashboard/upload-card";
 import { HealthStatus } from "@/components/dashboard/health-status";
+import { ObservabilityPanel } from "@/components/dashboard/observability-panel";
 import { useDocuments } from "@/lib/hooks/use-documents";
 
 export function DashboardContent() {
@@ -18,6 +19,7 @@ export function DashboardContent() {
     <div className="space-y-6">
       <StatsCards stats={stats} loading={loading} error={error} />
       <HealthStatus />
+      <ObservabilityPanel />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">

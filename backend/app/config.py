@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
 
     # ── Google Gemini ──────────────────────────────────────────────────────────
-    GOOGLE_API_KEY: str
+    GOOGLE_API_KEY: str = "test-key"
     GEMINI_MODEL: str = "gemini-2.5-flash"
     GEMINI_EMBEDDING_MODEL: str = "models/gemini-embedding-001"
     EMBEDDING_DIMENSION: int = 3072          # gemini-embedding-001 output dimension
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     POSTGRES_HOST: str = "postgres"
     POSTGRES_PORT: int = 5432
     POSTGRES_USER: str = "raguser"
-    POSTGRES_PASSWORD: str
+    POSTGRES_PASSWORD: str = "test-password"
     POSTGRES_DB: str = "ragdb"
 
     @property
@@ -86,6 +86,22 @@ class Settings(BaseSettings):
 
     # ── CORS ───────────────────────────────────────────────────────────────────
     CORS_ORIGINS: list[str] = ["*"]
+
+    # ── Roadmap: async jobs ──────────────────────────────────────────────────
+    JOB_WORKERS: int = 2                   # in-process background workers
+    JOB_STAGING_DIR: str = "/tmp/rag_uploads"
+    UPLOAD_BACKGROUND_DEFAULT: bool = True  # POST /upload returns 202 job by default
+
+    # ── Roadmap: query cache (Redis with in-memory fallback) ────────────────
+    REDIS_URL: str | None = None           # e.g. redis://redis:6379/0
+    QUERY_CACHE_ENABLED: bool = True
+    QUERY_CACHE_TTL_SECONDS: int = 3600
+
+    # ── Roadmap: auth + multi-tenancy + RBAC ────────────────────────────────
+    AUTH_ENABLED: bool = False             # set true to enforce JWT on all routers
+    JWT_SECRET: str = "change-me-dev-secret"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 60 * 24
 
 
 @lru_cache(maxsize=1)
