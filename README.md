@@ -16,6 +16,7 @@
 ![Gemini](https://img.shields.io/badge/Gemini-2.5_Flash-orange?logo=google&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
+![CI](https://github.com/shresth0786-hub/My-Rag-Agent/actions/workflows/ci.yml/badge.svg)
 
 **Upload PDFs, DOCX, PPTX, XLSX, CSV, TXT, MD → Ask questions → Get streaming answers with sources.**
 
@@ -253,6 +254,10 @@ My-Rag-Agent/
 - [x] K8s manifests (`k8s/`), CI (`/.github/workflows/ci.yml`), eval suite (`backend/eval/eval_retrieval.py`)
 
 Enable auth: set `AUTH_ENABLED=true` + `JWT_SECRET` in `backend/.env`, register via `POST /auth/register` (first user → admin).
+
+> ✅ **Verified 2026-11-28:** CI passes on `main` (backend tests + frontend build + backend Docker build).
+> `docker compose up -d --build` tested locally — backend `/health` reports `ok`
+> (gemini + postgres + qdrant connected), async upload → job → indexed verified end-to-end.
 
 ---
 
