@@ -17,7 +17,7 @@ jobs:
         working-directory: backend
         run: |
           pip install --upgrade pip
-          pip install fastapi sqlalchemy pydantic pydantic-settings pytest httpx python-jose[cryptography] bcrypt redis prometheus-client
+          pip install "sqlalchemy[asyncio]" fastapi pydantic pydantic-settings pytest httpx python-jose[cryptography] bcrypt redis prometheus-client
       - name: Unit tests (roadmap, no external services)
         working-directory: backend
         run: pytest tests/test_roadmap.py -q

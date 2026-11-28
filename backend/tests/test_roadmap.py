@@ -14,6 +14,12 @@ from unittest.mock import MagicMock
 
 _HEAVY = [
     "asyncpg",
+    "google",
+    "google.api_core",
+    "google.api_core.exceptions",
+    "google.generativeai",
+    "markdown",
+    "numpy",
     "qdrant_client",
     "qdrant_client.http",
     "qdrant_client.http.models",
