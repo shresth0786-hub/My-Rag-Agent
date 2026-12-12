@@ -38,31 +38,38 @@ logger = get_logger(__name__)
 
 _GENERAL_PATTERNS = re.compile(
     r"^(hi|hello|hey|yo|hola|namaste|good\s+(morning|afternoon|evening|night)|"
-    r"thanks|thank\s+you|thx|ty|ok|okay|cool|great|nice|"
+    r"thanks|thank\s+you|thx|ty|ok|okay|cool|great|nice|bye|goodbye|"
     r"who\s+are\s+you|what\s+are\s+you|what\s+can\s+you\s+do|how\s+can\s+you\s+help|"
     r"help|ping|test|are\s+you\s+there|how\s+are\s+you)[!?.\s]*$",
     re.IGNORECASE,
 )
 
+_DOC_INTENT = re.compile(
+    r"(\b(document|documents|file|files|pdf|docx|txt|md|csv|uploaded|upload|attachment|attachments|"
+    r"page|pages|section|sections|chunk|chunks|source|sources|citation|citations|cite|cited|"
+    r"according to|based on the|from the (doc|file|pdf|report|resume|cv|document)|"
+    r"in the (doc|file|pdf|report|resume|cv|document)|"
+    r"summarize|summarise|summary of|extract|find in|search (the|my|this|for)|look up|"
+    r"what does (it|the|this|my|that) (say|mention|contain|state|show)|"
+    r"who is mentioned|mentioned in|list .* (from|in)|"
+    r"my (resume|cv|report|document|file|pdf|upload))\b)",
+    re.IGNORECASE,
+)
+
 
 def _is_simple_general_query(query: str) -> bool:
-    """True for greetings/small-talk/capability queries that don't need RAG."""
     q = query.strip()
     if not q:
         return True
-    if _GENERAL_PATTERNS.match(q):
-        return True
-    # very short conversational prompts with no document intent
-    words = q.lower().split()
-    doc_intent = {
-        "document", "documents", "file", "files", "pdf", "report", "uploaded",
-        "upload", "page", "section", "chunk", "cite", "source", "according",
-        "summary", "summarize", "find", "search", "show", "list", "extract",
-    }
-    if len(words) <= 4 and not (set(words) & doc_intent):
-        # short general questions like "what is python?" / "2+2?" / "tell me a joke"
-        return True
-    return False
+    return bool(_GENERAL_PATTERNS.match(q))
+
+
+def _is_doc_query(query: str) -> bool:
+    """True when the user is asking about uploaded/indexed documents."""
+    q = query.strip()
+    if not q or _is_simple_general_query(q):
+        return False
+    return bool(_DOC_INTENT.search(q))
 
 
 # ── RAG system prompt ─────────────────────────────────────────────────────────
@@ -147,8 +154,8 @@ async def _retrieve_node(state: RAGState) -> dict:
         chunks  �?" list[RetrievedChunk] for the generate node
         sources �?" serialisable list[dict] emitted in the SSE sources event
     """
-    if _is_simple_general_query(state["query"]):
-        logger.info("retrieve_node: skipped retrieval for simple/general query=%r", state["query"][:80])
+    if not _is_doc_query(state["query"]):
+        logger.info("retrieve_node: skipped retrieval for general query=%r", state["query"][:80])
         return {"chunks": [], "sources": []}
 
     chunks = await retrieve_chunks(query=state["query"], top_k=state["top_k"])
@@ -197,14 +204,10 @@ async def _generate_node(state: RAGState) -> dict:
             )
             context_parts.append(f"{header}\n{chunk.text}")
         context = "\n\n---\n\n".join(context_parts)
-    elif _is_simple_general_query(state["query"]):
-        context = "No document lookup needed for this query (general/simple question)."
+    elif not _is_doc_query(state["query"]):
+        context = "No document lookup was performed (general question). Answer using your general knowledge."
     else:
-        context = (
-            "No relevant document chunks were retrieved for this query. "
-            "If the question is about uploaded documents, say you couldn't find relevant information in the documents. "
-            "If it is a simple general question, answer it directly and briefly."
-        )
+        context = "No relevant document chunks were retrieved for this document question. Say you couldn't find relevant information in the uploaded documents. Do not guess document facts."
 
     # Trim prior AIMessage content to reduce the model's surface area for
     # repetition.  Long prior answers are the main trigger for repetition;
