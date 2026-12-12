@@ -19,6 +19,7 @@ Conversation memory:
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import AsyncGenerator, TypedDict
 
@@ -35,41 +36,77 @@ from app.utils.logging import get_logger
 logger = get_logger(__name__)
 
 
+_GENERAL_PATTERNS = re.compile(
+    r"^(hi|hello|hey|yo|hola|namaste|good\s+(morning|afternoon|evening|night)|"
+    r"thanks|thank\s+you|thx|ty|ok|okay|cool|great|nice|"
+    r"who\s+are\s+you|what\s+are\s+you|what\s+can\s+you\s+do|how\s+can\s+you\s+help|"
+    r"help|ping|test|are\s+you\s+there|how\s+are\s+you)[!?.\s]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_simple_general_query(query: str) -> bool:
+    """True for greetings/small-talk/capability queries that don't need RAG."""
+    q = query.strip()
+    if not q:
+        return True
+    if _GENERAL_PATTERNS.match(q):
+        return True
+    # very short conversational prompts with no document intent
+    words = q.lower().split()
+    doc_intent = {
+        "document", "documents", "file", "files", "pdf", "report", "uploaded",
+        "upload", "page", "section", "chunk", "cite", "source", "according",
+        "summary", "summarize", "find", "search", "show", "list", "extract",
+    }
+    if len(words) <= 4 and not (set(words) & doc_intent):
+        # short general questions like "what is python?" / "2+2?" / "tell me a joke"
+        return True
+    return False
+
+
 # ── RAG system prompt ─────────────────────────────────────────────────────────
 
 _SYSTEM_TEMPLATE = """\
 You are an Enterprise RAG Assistant with access to a private document knowledge base.
 
-CRITICAL RULES — violating any of these is an error:
+CRITICAL RULES �?" violating any of these is an error:
 
 1. ANSWER ONLY THE CURRENT QUESTION.
    Do NOT preface your answer with a summary or recap of what you said in
    previous turns. Start your response with the answer to the current question.
 
-2. USE RETRIEVED DOCUMENTS as the primary source of truth.
+2. USE RETRIEVED DOCUMENTS as the primary source of truth for any question
+   about the uploaded documents or facts contained in them.
    Never invent facts that are not present in the retrieved context.
 
-3. USE CONVERSATION HISTORY ONLY for coreference resolution.
+3. SIMPLE / GENERAL QUESTIONS (no document facts needed): if the user asks a
+   greeting, small talk, who you are / what you can do, or a simple general
+   question that is not asking about the uploaded documents, answer directly
+   and briefly. Do NOT refuse these and do NOT say "no documents found".
+   When you DO use retrieved context for a factual answer, cite it.
+
+4. USE CONVERSATION HISTORY ONLY for coreference resolution.
    History lets you resolve pronouns like "he", "she", "it", "them",
    or phrases like "that project", "those skills", "previous answer".
    DO NOT repeat, summarise, or reference prior answers beyond what is
    strictly needed to understand the current question.
 
-4. REPEAT-REQUEST RULE: If the user says "list them again", "show as bullet
-   points", "repeat that", or similar — output ONLY that specific list or
+5. REPEAT-REQUEST RULE: If the user says "list them again", "show as bullet
+   points", "repeat that", or similar �?" output ONLY that specific list or
    item. Do not add any other information.
 
-5. BE CONCISE. Do not add context, background, or related information
+6. BE CONCISE. Do not add context, background, or related information
    unless the user explicitly asks for it.
 
-6. CITE SOURCES inline: (filename.pdf, p. N) when using retrieved text.
+7. CITE SOURCES inline: (filename.pdf, p. N) when using retrieved text.
 
-7. If the retrieved context does not answer the question, say so clearly.
-   Do not guess.
+8. If the question IS about the uploaded documents but the retrieved context
+   does not answer it, say so clearly. Do not guess document facts.
 
-── Retrieved context ───────────────────────────────────────────────────────────────
+�"?�"? Retrieved context �"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?
 {context}
-──────────────────────────────────────────────────────────────────────────────
+�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?
 """
 
 
@@ -107,9 +144,13 @@ async def _retrieve_node(state: RAGState) -> dict:
     Embed the query and fetch the top-k chunks from Qdrant.
 
     Produces:
-        chunks  — list[RetrievedChunk] for the generate node
-        sources — serialisable list[dict] emitted in the SSE sources event
+        chunks  �?" list[RetrievedChunk] for the generate node
+        sources �?" serialisable list[dict] emitted in the SSE sources event
     """
+    if _is_simple_general_query(state["query"]):
+        logger.info("retrieve_node: skipped retrieval for simple/general query=%r", state["query"][:80])
+        return {"chunks": [], "sources": []}
+
     chunks = await retrieve_chunks(query=state["query"], top_k=state["top_k"])
 
     sources = [
@@ -156,9 +197,13 @@ async def _generate_node(state: RAGState) -> dict:
             )
             context_parts.append(f"{header}\n{chunk.text}")
         context = "\n\n---\n\n".join(context_parts)
+    elif _is_simple_general_query(state["query"]):
+        context = "No document lookup needed for this query (general/simple question)."
     else:
         context = (
-            "No relevant documents were found in the knowledge base for this query."
+            "No relevant document chunks were retrieved for this query. "
+            "If the question is about uploaded documents, say you couldn't find relevant information in the documents. "
+            "If it is a simple general question, answer it directly and briefly."
         )
 
     # Trim prior AIMessage content to reduce the model's surface area for
