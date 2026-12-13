@@ -1,0 +1,31 @@
+TECHNICAL ARCHITECTURE - PRODUCTION RAG AGENT
+
+Overview
+This system is a production-grade retrieval-augmented generation (RAG) agent. It lets users upload documents and ask natural-language questions, returning streamed answers with inline source citations. The architecture separates the frontend, backend, vector store, relational store, and cache.
+
+Frontend
+The frontend is built with Next.js 15, TypeScript, and Tailwind CSS 4. It provides a dashboard, a chat interface, and document management screens. The chat interface consumes a Server-Sent Events (SSE) stream from the backend to render answers token by token. It shows retrieved sources under each answer for transparency.
+
+Backend
+The backend is a FastAPI application orchestrated with LangGraph. A request flows through a graph with three nodes: retrieve, generate, and save_history. The retrieve node embeds the query and searches the Qdrant vector store. The generate node builds a prompt with the retrieved context and calls Gemini in streaming mode. The save_history node persists the conversation turn to PostgreSQL.
+
+Document Ingestion
+Uploads support PDF, DOCX, Markdown, and plain text. By default, uploads are processed asynchronously. The backend stages the file, creates a job record, and returns a job identifier. Two in-process workers pick up jobs, extract text, split it into overlapping chunks, embed the chunks, and upsert them into Qdrant. Incomplete jobs are requeued automatically on restart.
+
+Chunking and Embeddings
+Documents are split into chunks of 500 to 2,000 characters with 200 characters of overlap. Each chunk is embedded using the Gemini embedding model, which produces 3072-dimensional vectors. The same embedding model is used for both documents and queries, with different task types.
+
+Retrieval
+The retrieve node performs an approximate nearest-neighbor search in Qdrant. It fetches the top-k chunks, applies a minimum cosine-similarity threshold, and prunes candidates that fall too far below the top score. This gap-based filtering improves answer focus and reduces noise.
+
+Caching
+Identical queries are served from a cache. The cache uses Redis when available and falls back to an in-memory cache otherwise. Cache hits are fast and are marked with an X-Cache response header of HIT.
+
+Authentication and Authorization
+The system supports optional JWT authentication. When enabled, users register and log in to receive a token. The first registered user becomes an administrator. Role-based access control supports admin, user, and viewer roles. Deleting documents requires at least the user role, and metrics endpoints require the admin role.
+
+Observability
+The backend exposes a stats endpoint and a Prometheus metrics endpoint. A dashboard panel shows job counts, cache hit rate, embedding retries, and health status. Structured logs include request identifiers for tracing.
+
+Deployment
+The system ships with Docker Compose for local development and Kubernetes manifests for production. A continuous integration pipeline runs backend tests, a frontend build, and a backend Docker image build on every push.

@@ -31,8 +31,9 @@ class Settings(BaseSettings):
 
     # ── RAG retrieval ───────────────────────────────────────────────────────────
     RETRIEVAL_TOP_K: int = 5                # default chunks to retrieve per query
-    RETRIEVAL_MIN_SCORE: float = 0.63        # minimum cosine similarity score threshold
-    RETRIEVAL_MAX_GAP: float = 0.05          # maximum score difference from top score to keep a candidate
+    RETRIEVAL_MIN_SCORE: float = 0.45        # minimum cosine similarity score threshold
+    RETRIEVAL_MAX_GAP: float = 0.08          # maximum score difference from top score to keep a candidate
+    RETRIEVAL_MIN_RELEVANT_SCORE: float = 0.57  # below this top score, treat results as off-topic (general answer)
     MAX_HISTORY_PAIRS: int = 3             # conversation turns kept in context window
 
     # ── Embedding Resiliency ──────────────────────────────────────────────────

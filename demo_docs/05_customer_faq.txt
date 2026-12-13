@@ -1,0 +1,31 @@
+CUSTOMER SUPPORT FAQ
+
+Question: How do I reset my password?
+To reset your password, go to the login page and click "Forgot password". Enter the email address associated with your account. You will receive a reset link within five minutes. If you do not receive the email, check your spam folder or contact support.
+
+Question: What file types can I upload?
+The system supports PDF, DOCX, Markdown, and plain text files. The maximum file size is 50 MB per file, and you can upload up to 10 files at once.
+
+Question: How long does indexing take?
+Most documents are indexed within a few seconds. Large PDFs with many pages may take up to a minute. You can monitor progress in the dashboard, which shows a job status for each upload.
+
+Question: Why does an answer say it could not find information?
+If an answer says it could not find relevant information, the question may not match any indexed content. Try rephrasing the question, or make sure the relevant document has been uploaded and finished indexing.
+
+Question: Are my documents secure?
+Yes. Documents are stored locally within your deployment and are never shared with third parties. When authentication is enabled, access is protected with JWT tokens and role-based permissions. Data in transit is encrypted with TLS.
+
+Question: Can the assistant answer general questions too?
+Yes. For general questions that are not about your documents, the assistant answers using the underlying language model's general knowledge. For questions about your uploaded documents, it retrieves relevant passages and cites the exact source and page.
+
+Question: How do I delete a document?
+Open the Documents page, find the document, and click Delete. Deleting a document removes its chunks from the vector store and its record from the database. Deleting requires the user role or higher.
+
+Question: Which language models are supported?
+The system uses Google Gemini models for both chat and embeddings. The chat model and embedding model can be changed through environment variables without modifying code.
+
+Question: Is there an API?
+Yes. The backend exposes a documented REST API with interactive Swagger documentation at the /docs endpoint. It includes endpoints for uploading, querying, listing documents, checking job status, and reading metrics.
+
+Question: How do I contact support?
+Email support@northwindlabs.example with your account identifier and a description of the issue. Critical issues for Enterprise customers are handled within one hour.

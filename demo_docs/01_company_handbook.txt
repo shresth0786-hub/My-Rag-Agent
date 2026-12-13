@@ -1,0 +1,25 @@
+NORTHWIND LABS - EMPLOYEE HANDBOOK (2026 Edition)
+
+1. COMPANY OVERVIEW
+Northwind Labs is a data infrastructure company founded in 2019 and headquartered in Bengaluru, India. The company builds the Atlas data platform and serves over 400 enterprise customers across 12 countries. As of January 2026, Northwind Labs employs 185 people.
+
+2. WORKING HOURS AND REMOTE POLICY
+Employees follow a hybrid model. Core collaboration hours are 10:00 AM to 4:00 PM IST. Every employee may work remotely up to three days per week with manager approval. Fully remote arrangements require approval from the Head of People. The office is closed on national holidays and on the last Friday of each quarter for a company-wide "Focus Day".
+
+3. PAID TIME OFF (PTO)
+Full-time employees receive 24 days of paid annual leave per calendar year, accrued at 2 days per month. Sick leave is separate and capped at 12 days per year. Unused annual leave of up to 5 days may be carried over to the next year. Parental leave is 26 weeks for the primary caregiver and 8 weeks for the secondary caregiver.
+
+4. EXPENSES AND TRAVEL
+Employees may expense travel up to INR 4,000 per night for hotels in metro cities and INR 120 per kilometer for personal vehicle use. Meals during business travel are reimbursed up to INR 1,500 per day. All expenses above INR 10,000 require prior approval from a reporting manager. Receipts must be submitted within 30 days of the expense.
+
+5. EQUIPMENT AND SECURITY
+Each new employee receives a laptop with a budget of up to INR 150,000. Laptops must be encrypted and protected with multi-factor authentication. Company data may only be stored on approved cloud services. Personal USB drives are not permitted for storing customer data.
+
+6. LEARNING AND DEVELOPMENT
+Every employee has an annual learning budget of INR 60,000 for courses, certifications, and conferences. Employees are encouraged to spend at least 4 hours per week on learning during work hours. The company reimburses 50% of the cost of a relevant professional certification upon successful completion.
+
+7. PERFORMANCE REVIEWS
+Performance reviews happen twice a year, in April and October. The review cycle combines self-assessment, peer feedback, and manager assessment. Promotions are considered in the October cycle. The rating scale runs from 1 (needs improvement) to 5 (exceptional).
+
+8. NOTICE PERIOD AND EXIT
+The standard notice period is 60 days for individual contributors and 90 days for managers. Final settlement, including leave encashment, is processed within 45 days of the last working day. Exit interviews are conducted by the People team.

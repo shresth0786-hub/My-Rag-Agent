@@ -1,0 +1,30 @@
+SHRESTH KUMAR - RESUME
+
+Contact
+Email: shrwsthkumar@gmail.com
+Location: Bengaluru, India
+GitHub: github.com/shresth0786-hub
+
+Professional Summary
+Backend and AI engineer with 4 years of experience building production-grade Python services and machine learning systems. Specializes in retrieval-augmented generation (RAG), FastAPI microservices, and cloud-native deployment. Passionate about turning large language models into reliable, citation-backed assistants.
+
+Skills
+Languages: Python, TypeScript, SQL, Go (basic)
+Frameworks: FastAPI, LangChain, LangGraph, Next.js, React
+Data and AI: PostgreSQL, Qdrant, Redis, Google Gemini, embeddings, semantic search
+Infrastructure: Docker, Kubernetes, GitHub Actions, AWS, Terraform
+Practices: CI/CD, observability, testing with pytest, Agile
+
+Experience
+Senior Backend Engineer, at a fintech startup (2023 to present). Designed and shipped a RAG-based document assistant that answers questions over enterprise PDFs. Built an asynchronous ingestion pipeline with background workers that processes 5,000 documents per day. Reduced mean query latency by 42% through Redis-based caching and query optimization.
+
+Backend Engineer, at a SaaS company (2021 to 2023). Migrated a monolithic Django service to FastAPI microservices. Implemented JWT authentication and role-based access control. Introduced a Prometheus and Grafana observability stack that cut incident detection time in half.
+
+Projects
+Production RAG Agent: An open-source RAG application with FastAPI, LangGraph, Qdrant, and Gemini. Features streaming answers, source citations, background job processing, Redis caching, and JWT auth. Deployed with Docker Compose and Kubernetes manifests.
+
+Education
+Bachelor of Technology in Computer Science, National Institute of Technology, 2020. Graduated with a CGPA of 8.6 out of 10.
+
+Achievements
+Winner of a regional hackathon for a real-time document search tool. Speaker at a local Python meetup on practical RAG systems. Certified AWS Solutions Architect Associate.

@@ -45,14 +45,14 @@ _GENERAL_PATTERNS = re.compile(
 )
 
 _DOC_INTENT = re.compile(
-    r"(\b(document|documents|file|files|pdf|docx|txt|md|csv|uploaded|upload|attachment|attachments|"
-    r"page|pages|section|sections|chunk|chunks|source|sources|citation|citations|cite|cited|"
-    r"according to|based on the|from the (doc|file|pdf|report|resume|cv|document)|"
+    r"(\b(document|documents|file|files|pdf|docx|txt|md|csv|uploaded|upload|"
+    r"attachment|attachments|page|pages|section|sections|chunk|chunks|source|sources|"
+    r"citation|citations|cite|cited|according to|based on the|"
+    r"from the (doc|file|pdf|report|resume|cv|document)|"
     r"in the (doc|file|pdf|report|resume|cv|document)|"
-    r"summarize|summarise|summary of|extract|find in|search (the|my|this|for)|look up|"
+    r"summarize|summarise|summary of|extract|look up|"
     r"what does (it|the|this|my|that) (say|mention|contain|state|show)|"
-    r"who is mentioned|mentioned in|list .* (from|in)|"
-    r"my (resume|cv|report|document|file|pdf|upload))\b)",
+    r"mentioned in|my (resume|cv|report|document|file|pdf|upload))\b)",
     re.IGNORECASE,
 )
 
@@ -64,56 +64,47 @@ def _is_simple_general_query(query: str) -> bool:
     return bool(_GENERAL_PATTERNS.match(q))
 
 
-def _is_doc_query(query: str) -> bool:
-    """True when the user is asking about uploaded/indexed documents."""
+def _has_explicit_doc_reference(query: str) -> bool:
+    """True when the user explicitly references uploaded documents/files/pages."""
     q = query.strip()
     if not q or _is_simple_general_query(q):
         return False
     return bool(_DOC_INTENT.search(q))
 
 
-# ── RAG system prompt ─────────────────────────────────────────────────────────
-
 _SYSTEM_TEMPLATE = """\
 You are an Enterprise RAG Assistant with access to a private document knowledge base.
 
-CRITICAL RULES �?" violating any of these is an error:
+CRITICAL RULES - violating any of these is an error:
 
 1. ANSWER ONLY THE CURRENT QUESTION.
-   Do NOT preface your answer with a summary or recap of what you said in
-   previous turns. Start your response with the answer to the current question.
+   Do NOT preface with a recap or summary of previous turns. Start with the answer.
 
-2. USE RETRIEVED DOCUMENTS as the primary source of truth for any question
-   about the uploaded documents or facts contained in them.
-   Never invent facts that are not present in the retrieved context.
+2. GROUNDING: When the RETRIEVED CONTEXT below contains information that answers
+   the question, use it and CITE the source inline as (filename, p. N).
+   Never invent or guess document facts.
 
-3. SIMPLE / GENERAL QUESTIONS (no document facts needed): if the user asks a
-   greeting, small talk, who you are / what you can do, or a simple general
-   question that is not asking about the uploaded documents, answer directly
-   and briefly. Do NOT refuse these and do NOT say "no documents found".
-   When you DO use retrieved context for a factual answer, cite it.
+3. GENERAL QUESTIONS: If the retrieved context does not answer the question
+   (for example greetings, small talk, or general world knowledge), and the
+   question is not explicitly about the uploaded documents, answer from your own
+   general knowledge and stay brief. Do NOT say "no documents found" in this case.
 
-4. USE CONVERSATION HISTORY ONLY for coreference resolution.
-   History lets you resolve pronouns like "he", "she", "it", "them",
-   or phrases like "that project", "those skills", "previous answer".
-   DO NOT repeat, summarise, or reference prior answers beyond what is
-   strictly needed to understand the current question.
+4. DOCUMENT QUESTIONS WITH NO MATCH: If the question explicitly refers to the
+   uploaded documents (a file, PDF, page, "according to the document", etc.) but
+   the retrieved context does not answer it, say clearly that you could not find
+   that information in the uploaded documents. Do not guess.
 
-5. REPEAT-REQUEST RULE: If the user says "list them again", "show as bullet
-   points", "repeat that", or similar �?" output ONLY that specific list or
-   item. Do not add any other information.
+5. USE CONVERSATION HISTORY ONLY for coreference resolution (pronouns such as
+   he/she/it/them, or phrases like "that project"). Do not repeat or summarise
+   prior answers beyond what is needed to understand the question.
 
-6. BE CONCISE. Do not add context, background, or related information
-   unless the user explicitly asks for it.
+6. REPEAT-REQUEST RULE: If the user says "list them again", "show as bullet
+   points", or "repeat that", output ONLY that specific list or item.
 
-7. CITE SOURCES inline: (filename.pdf, p. N) when using retrieved text.
+7. BE CONCISE. Do not add unrelated context unless the user asks for it.
 
-8. If the question IS about the uploaded documents but the retrieved context
-   does not answer it, say so clearly. Do not guess document facts.
-
-�"?�"? Retrieved context �"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?
+RETRIEVED CONTEXT:
 {context}
-�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?�"?
 """
 
 
@@ -154,11 +145,23 @@ async def _retrieve_node(state: RAGState) -> dict:
         chunks  �?" list[RetrievedChunk] for the generate node
         sources �?" serialisable list[dict] emitted in the SSE sources event
     """
-    if not _is_doc_query(state["query"]):
-        logger.info("retrieve_node: skipped retrieval for general query=%r", state["query"][:80])
+    if _is_simple_general_query(state["query"]):
+        logger.info("retrieve_node: skipped retrieval for greeting=%r", state["query"][:80])
         return {"chunks": [], "sources": []}
 
     chunks = await retrieve_chunks(query=state["query"], top_k=state["top_k"])
+
+    # Relevance gate: if even the best hit is weak, treat the query as off-topic
+    # (general question). This prevents irrelevant chunks from being cited.
+    settings = get_settings()
+    if chunks and chunks[0].score < settings.RETRIEVAL_MIN_RELEVANT_SCORE:
+        logger.info(
+            "retrieve_node: top score %.4f below relevance gate %.4f; treating as general query=%r",
+            chunks[0].score,
+            settings.RETRIEVAL_MIN_RELEVANT_SCORE,
+            state["query"][:80],
+        )
+        return {"chunks": [], "sources": []}
 
     sources = [
         {
@@ -204,10 +207,10 @@ async def _generate_node(state: RAGState) -> dict:
             )
             context_parts.append(f"{header}\n{chunk.text}")
         context = "\n\n---\n\n".join(context_parts)
-    elif not _is_doc_query(state["query"]):
-        context = "No document lookup was performed (general question). Answer using your general knowledge."
+    elif _has_explicit_doc_reference(state["query"]):
+        context = "No relevant document chunks were retrieved. This question refers to the uploaded documents, so state that you could not find that information in them. Do not guess."
     else:
-        context = "No relevant document chunks were retrieved for this document question. Say you couldn't find relevant information in the uploaded documents. Do not guess document facts."
+        context = "No relevant document chunks were retrieved. This appears to be a general question; answer it from your general knowledge, briefly, without citing documents."
 
     # Trim prior AIMessage content to reduce the model's surface area for
     # repetition.  Long prior answers are the main trigger for repetition;
