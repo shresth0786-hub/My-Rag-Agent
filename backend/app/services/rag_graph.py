@@ -19,6 +19,7 @@ Conversation memory:
 
 from __future__ import annotations
 
+import asyncio
 import re
 import uuid
 from typing import AsyncGenerator, TypedDict
@@ -246,8 +247,56 @@ async def _generate_node(state: RAGState) -> dict:
         len(state["history_messages"]),
     )
 
-    response = await llm.ainvoke(messages)
-    answer: str = response.content if isinstance(response.content, str) else str(response.content)
+    # Gemini occasionally returns an empty completion. Retry a couple of times,
+    # dropping conversation history on retries to reduce whatever triggered it.
+    fallback_messages: list[BaseMessage] = [
+        SystemMessage(content=_SYSTEM_TEMPLATE.format(context=context)),
+        HumanMessage(content=focused_query),
+    ]
+    current_messages = messages
+    answer = ""
+    quota_error = False
+    for attempt in range(3):
+        try:
+            response = await llm.ainvoke(current_messages)
+            answer = (
+                response.content
+                if isinstance(response.content, str)
+                else str(response.content)
+            )
+        except Exception as exc:
+            err_text = str(exc)
+            logger.warning("generate_node: attempt %d failed: %s", attempt + 1, err_text)
+            answer = ""
+            if any(
+                k in err_text.lower()
+                for k in ("429", "resourceexhausted", "quota", "rate limit")
+            ):
+                quota_error = True
+                break
+        if answer.strip():
+            break
+        logger.warning(
+            "generate_node: empty completion on attempt %d for query=%r",
+            attempt + 1,
+            state["query"][:80],
+        )
+        current_messages = fallback_messages
+        await asyncio.sleep(0.6 * (attempt + 1))
+
+    if not answer.strip():
+        if quota_error:
+            answer = (
+                "The language model is temporarily unavailable: the Gemini API quota "
+                "for this key is exhausted (the free tier limits requests per day). "
+                "Please retry later, use a key from another project, or enable billing "
+                "on the Google Cloud project."
+            )
+        else:
+            answer = (
+                "I couldn't generate an answer to that just now. "
+                "Please try rephrasing your question."
+            )
 
     return {"answer": answer}
 
@@ -334,6 +383,7 @@ async def stream_rag(
 
     sources_emitted = False
     total_chars = 0
+    final_answer = ""
 
     try:
         async for event in graph.astream_events(initial_state, version="v2"):
@@ -350,6 +400,12 @@ async def stream_rag(
                     "retrieved_count": len(sources),
                 }
                 sources_emitted = True
+
+            # ── Capture final generate answer (used if no tokens streamed) ─────
+            elif kind == "on_chain_end" and name == "generate":
+                output = event["data"].get("output", {})
+                if isinstance(output, dict):
+                    final_answer = output.get("answer", "") or ""
 
             # ── LLM token streaming ────────────────────────────────────────────
             elif kind == "on_chat_model_stream":
@@ -370,6 +426,12 @@ async def stream_rag(
                 if token:
                     total_chars += len(token)
                     yield {"type": "chunk", "content": token}
+
+        # If the model produced no streamed tokens (e.g. quota error), surface the
+        # final answer/message so the UI is not blank.
+        if total_chars == 0 and final_answer:
+            total_chars = len(final_answer)
+            yield {"type": "chunk", "content": final_answer}
 
         # ── Graph complete ─────────────────────────────────────────────────────────
         yield {
